@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IDENTITY SCANNER // CYBERGOTH PROTOCOL</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+:root{
+  --bg: #0a0a0c;
+  --bg2: #050506;
+  --green: #39ff14;
+  --orange: #ff6a00;
+  --purple: #9b00ff;
+  --metal: #b9b9bd;
+  --metal-dim: #5a5a5e;
+  --line: rgba(185,185,189,0.18);
+  --text: #e8e8ea;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+html,body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Chakra Petch', sans-serif;
+  width:100%;
+  min-height:100%;
+  overflow-x:hidden;
+}
+
+.mono{font-family:'Share Tech Mono', monospace;}
+
+#app{
+  position:relative;
+  width:100%;
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse at top, rgba(155,0,255,0.10), transparent 55%),
+    radial-gradient(ellipse at bottom, rgba(57,255,20,0.07), transparent 55%),
+    var(--bg);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:28px 16px;
+}
+
+/* ---------- noise / scanline atmosphere ---------- */
+.noise-overlay{
+  position:fixed; inset:0; pointer-events:none; z-index:50;
+  opacity:0.035;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+.scanline{
+  position:fixed; left:0; right:0; height:2px; z-index:51; pointer-events:none;
+  background:linear-gradient(90deg, transparent, rgba(57,255,20,0.35), transparent);
+  animation:scan 6s linear infinite;
+  opacity:0.5;
+}
+@keyframes scan{
+  0%{top:-2px;}
+  100%{top:100%;}
+}
+
+/* ---------- frame / scanner chrome ---------- */
+.console{
+  position:relative;
+  width:100%;
+  max-width:760px;
+  background:linear-gradient(180deg, #101012, #08080a);
+  border:1px solid var(--line);
+  box-shadow:0 0 0 1px rgba(0,0,0,0.6), 0 30px 80px -20px rgba(155,0,255,0.18), 0 30px 80px -30px rgba(57,255,20,0.10);
+}
+
+.corner{
+  position:absolute; width:22px; height:22px; pointer-events:none; z-index:5;
+}
+.corner svg{width:100%;height:100%;display:block;}
+.corner.tl{top:-1px;left:-1px;}
+.corner.tr{top:-1px;right:-1px; transform:scaleX(-1);}
+.corner.bl{bottom:-1px;left:-1px; transform:scaleY(-1);}
+.corner.br{bottom:-1px;right:-1px; transform:scale(-1,-1);}
+
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 18px;
+  border-bottom:1px solid var(--line);
+  background:repeating-linear-gradient(135deg, rgba(255,106,0,0.07) 0 10px, transparent 10px 20px);
+}
+.topbar .tag{
+  font-family:'Share Tech Mono', monospace;
+  font-size:11px; letter-spacing:0.12em;
+  color:var(--metal);
+  display:flex; align-items:center; gap:8px;
+}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green); box-shadow:0 0 8px var(--green); animation:pulse 1.6s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+
+.statusid{font-family:'Share Tech Mono', monospace; font-size:11px; color:var(--metal-dim);}
+
+.screen{ padding:34px 30px 30px; position:relative; min-height:460px; }
+
+/* hazard tape divider */
+.hazard{
+  height:8px; width:100%;
+  background:repeating-linear-gradient(135deg, var(--orange) 0 14px, #111 14px 28px);
+  opacity:0.85;
+}
+
+/* ---------- typography ---------- */
+.kicker{
+  font-family:'Share Tech Mono', monospace;
+  font-size:11px;
+  letter-spacing:0.22em;
+  color:var(--green);
+  text-transform:uppercase;
+  margin-bottom:10px;
+  display:flex; align-items:center; gap:10px;
+}
+.kicker::before{
+  content:''; width:18px; height:1px; background:var(--green); display:inline-block;
+}
+
+h1.title{
+  font-family:'Chakra Petch', sans-serif;
+  font-weight:700;
+  font-size:clamp(28px, 6vw, 42px);
+  line-height:1.04;
+  letter-spacing:-0.01em;
+  color:#fff;
+  text-transform:uppercase;
+  margin-bottom:14px;
+}
+h1.title .accent{ color:var(--orange); }
+
+p.lead{
+  font-size:15px;
+  line-height:1.65;
+  color:var(--metal);
+  max-width:520px;
+  margin-bottom:24px;
+}
+
+/* ---------- start screen ---------- */
+.symbolrow{
+  display:flex; gap:14px; margin:22px 0 28px; flex-wrap:wrap;
+}
+.symbolrow .sym{
+  width:46px;height:46px;
+  border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0.85;
+}
+.symbolrow svg{ width:26px; height:26px; }
+
+.btn{
+  font-family:'Chakra Petch', sans-serif;
+  font-weight:600;
+  font-size:14px;
+  letter-spacing:0.06em;
+  text-transform:uppercase;
+  background:var(--green);
+  color:#06140a;
+  border:none;
+  padding:14px 26px;
+  cursor:pointer;
+  position:relative;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 100%, 12px 100%);
+  transition:transform 0.15s ease, box-shadow 0.15s ease;
+}
+.btn:hover{ transform:translateY(-1px); box-shadow:0 6px 18px -4px rgba(57,255,20,0.45); }
+.btn:active{ transform:translateY(0); }
+.btn.secondary{
+  background:transparent;
+  color:var(--metal);
+  border:1px solid var(--line);
+  clip-path:none;
+}
+.btn.secondary:hover{ color:#fff; border-color:var(--metal); box-shadow:none;}
+.btn.purple{ background:var(--purple); color:#fff;}
+.btn.purple:hover{ box-shadow:0 6px 18px -4px rgba(155,0,255,0.5);}
+
+.btnrow{ display:flex; gap:12px; flex-wrap:wrap; margin-top:6px;}
+
+/* ---------- progress ---------- */
+.progress-wrap{
+  display:flex; align-items:center; gap:12px; margin-bottom:30px;
+}
+.progress-track{
+  flex:1; height:4px; background:var(--line); position:relative; overflow:hidden;
+}
+.progress-fill{
+  position:absolute; left:0; top:0; height:100%;
+  background:linear-gradient(90deg, var(--purple), var(--orange), var(--green));
+  transition:width 0.4s ease;
+}
+.progress-label{
+  font-family:'Share Tech Mono', monospace;
+  font-size:11px; color:var(--metal-dim); white-space:nowrap;
+}
+
+/* ---------- question ---------- */
+.qnum{
+  font-family:'Share Tech Mono', monospace;
+  font-size:64px;
+  font-weight:700;
+  color:transparent;
+  -webkit-text-stroke:1px var(--line);
+  position:absolute;
+  top:14px; right:24px;
+  line-height:1;
+  user-select:none;
+}
+
+.question{
+  font-size:clamp(19px,3.4vw,24px);
+  font-weight:600;
+  color:#fff;
+  line-height:1.35;
+  max-width:540px;
+  margin-bottom:6px;
+}
+.qsub{
+  font-size:13px; color:var(--metal-dim); margin-bottom:22px; max-width:500px; line-height:1.5;
+}
+
+.options{ display:flex; flex-direction:column; gap:10px; }
+.option{
+  display:flex; align-items:flex-start; gap:14px;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,0.01);
+  padding:14px 16px;
+  cursor:pointer;
+  transition:border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  text-align:left;
+}
+.option:hover{
+  border-color:var(--green);
+  background:rgba(57,255,20,0.04);
+  transform:translateX(2px);
+}
+.option .letter{
+  font-family:'Share Tech Mono', monospace;
+  font-size:12px;
+  color:var(--metal-dim);
+  border:1px solid var(--line);
+  width:26px;height:26px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  margin-top:1px;
+}
+.option:hover .letter{ color:var(--green); border-color:var(--green); }
+.option .otext{ font-size:14.5px; line-height:1.5; color:var(--text); padding-top:2px; }
+
+/* ---------- loading / scanning ---------- */
+.scanning-screen{ text-align:center; padding:50px 10px; }
+.scan-ring{
+  width:120px;height:120px;
+  margin:0 auto 26px;
+  position:relative;
+}
+.scan-ring svg{ width:100%; height:100%; }
+.scan-pct{
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-family:'Share Tech Mono', monospace; font-size:20px; color:var(--green);
+}
+.scan-text{
+  font-family:'Share Tech Mono', monospace;
+  font-size:12px; color:var(--metal); letter-spacing:0.05em;
+  height:20px;
+}
+
+/* ---------- result screen ---------- */
+.result-grid{
+  display:grid;
+  grid-template-columns: 220px 1fr;
+  gap:28px;
+  align-items:flex-start;
+}
+@media (max-width:560px){
+  .result-grid{ grid-template-columns:1fr; }
+  .avatar-frame{ max-width:220px; margin:0 auto; }
+  .topbar{ flex-wrap:wrap; gap:4px; }
+  .screen{ padding:26px 18px 22px; }
+}
+
+.avatar-frame{
+  position:relative;
+  border:1px solid var(--line);
+  background:#060607;
+  aspect-ratio:220/360;
+  overflow:hidden;
+}
+.avatar-frame .corner{ z-index:6;}
+.avatar-frame svg.avatar-svg{ width:100%; height:100%; display:block;}
+.avatar-tag{
+  position:absolute; bottom:6px; left:8px; right:8px;
+  font-family:'Share Tech Mono', monospace;
+  font-size:9px; color:var(--green);
+  letter-spacing:0.08em;
+  display:flex; justify-content:space-between;
+}
+
+.bigpct{
+  font-family:'Chakra Petch', sans-serif;
+  font-weight:700;
+  font-size:54px;
+  line-height:1;
+  margin-bottom:2px;
+}
+.bigpct .pctsign{ font-size:24px; opacity:0.7; }
+.archetype-name{
+  font-family:'Share Tech Mono', monospace;
+  font-size:12px;
+  letter-spacing:0.15em;
+  text-transform:uppercase;
+  margin-bottom:18px;
+}
+
+.barset{ display:flex; flex-direction:column; gap:10px; margin-top:18px; }
+.barrow{ display:flex; align-items:center; gap:10px; }
+.barlabel{ width:78px; font-family:'Share Tech Mono', monospace; font-size:10px; color:var(--metal-dim); text-transform:uppercase; flex-shrink:0;}
+.bartrack{ flex:1; height:8px; background:var(--line); position:relative; overflow:hidden;}
+.barfill{ position:absolute; left:0; top:0; height:100%; transition:width 0.8s ease; }
+.barval{ font-family:'Share Tech Mono', monospace; font-size:10px; color:var(--metal); width:34px; text-align:right; flex-shrink:0;}
+
+.result-text-block{ margin-top:8px; }
+.result-headline{
+  font-family:'Chakra Petch', sans-serif;
+  font-weight:700;
+  font-size:22px;
+  color:#fff;
+  margin-bottom:12px;
+  line-height:1.25;
+}
+.result-body{
+  font-size:14.5px;
+  line-height:1.75;
+  color:var(--metal);
+  margin-bottom:14px;
+}
+.result-body strong{ color:#fff; font-weight:600;}
+
+.tagcloud{ display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 22px;}
+.tagchip{
+  font-family:'Share Tech Mono', monospace;
+  font-size:10.5px;
+  padding:6px 10px;
+  border:1px solid var(--line);
+  color:var(--metal);
+  letter-spacing:0.04em;
+}
+
+.symbol-result{
+  display:flex; gap:14px; align-items:flex-start;
+  border:1px solid var(--line);
+  padding:16px;
+  margin:18px 0;
+  background:rgba(255,255,255,0.015);
+}
+.symbol-result svg{ width:40px; height:40px; flex-shrink:0; }
+.symbol-result .stext{ font-size:13px; line-height:1.6; color:var(--metal);}
+.symbol-result .stext strong{ color:#fff; display:block; margin-bottom:4px; font-family:'Share Tech Mono', monospace; font-size:11px; letter-spacing:0.08em;}
+
+.qr-block{
+  margin-top:28px;
+  padding-top:22px;
+  border-top:1px solid var(--line);
+  display:flex; gap:18px; align-items:center; flex-wrap:wrap;
+}
+.qr-block .qrnote{ font-size:12px; color:var(--metal-dim); max-width:340px; line-height:1.6; font-family:'Share Tech Mono', monospace;}
+
+footer.signature{
+  text-align:center; padding:16px 0 0;
+  font-family:'Share Tech Mono', monospace;
+  font-size:10px; letter-spacing:0.1em; color:var(--metal-dim);
+}
+
+/* fade transitions */
+.fade-in{ animation:fadeIn 0.45s ease both; }
+@keyframes fadeIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+
+::selection{ background:var(--green); color:#000; }
+</style>
+</head>
+<body>
+
+<div class="noise-overlay"></div>
+<div class="scanline"></div>
+
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   IDENTITY SCANNER — CYBERGOTH PROTOCOL
+   Quiz interattivo basato sui contenuti di fenomenologia degli stili
+   Asset: 100% generativo, nessuna dipendenza esterna (eccetto Google Fonts)
+   ============================================================ */
+
+/* ---------------- DOMANDE ----------------
+   Ogni opzione assegna punti a 4 archetipi cybergoth:
+   M = MACHINE  (industrial / circuiti / freddo / tecnico)
+   T = TOXIC    (biohazard / radioattività / post-apocalittico / fluo aggressivo)
+   R = RITUAL   (pentacolo / occultismo / goth classico / spiritualità)
+   V = VOID     (anonimato / maschera / distacco / codice a barre / massa)
+------------------------------------------------- */
+
+const QUESTIONS = [
+  {
+    q: "Sei a una serata. Il dj passa da un genere all'altro: cosa ti fa muovere davvero?",
+    sub: "Sez.3 — Musica e cultura del club",
+    options: [
+      { t: "EBM e dark electro: ritmica meccanica, quasi militare", s: {M:3,T:1} },
+      { t: "Industrial dance, tutto cassa e distorsione", s: {T:2,M:2} },
+      { t: "Futurepop, più melodico ma comunque elettronico", s: {R:2,M:1} },
+      { t: "Non ballo, osservo l'effetto delle luci UV sulla folla", s: {V:3} },
+    ]
+  },
+  {
+    q: "Devi scegliere la palette per il tuo outfit di stasera. Punto di partenza?",
+    sub: "Sez.2 — Estetica e immaginario visivo",
+    options: [
+      { t: "Nero pieno, con un solo inserto verde acido", s: {T:3,V:1} },
+      { t: "Nero + arancione fluo, contrasto industriale", s: {M:2,T:1} },
+      { t: "Nero + viola neon, atmosfera quasi rituale", s: {R:3} },
+      { t: "Tutto fluo insieme, verde-arancio-viola senza paura", s: {T:2,M:1,R:1} },
+    ]
+  },
+  {
+    q: "Materiali: cosa indossi più volentieri a contatto con la pelle?",
+    sub: "Sez.7 — Materiali e texture",
+    options: [
+      { t: "PVC e vinile lucido, riflettono ogni luce", s: {M:2,T:1} },
+      { t: "Lattice, aderente come una seconda pelle", s: {V:2,T:1} },
+      { t: "Mesh e reti, trasparenze e stratificazioni", s: {R:2,V:1} },
+      { t: "Tessuti tecnici con nastri riflettenti, stile workwear", s: {M:3} },
+    ]
+  },
+  {
+    q: "Il tuo accessorio per il volto, quello che non toglieresti mai:",
+    sub: "Sez.6 — Capelli e accessori iconici",
+    options: [
+      { t: "Maschera antigas: anonimato e distacco", s: {V:3,T:1} },
+      { t: "Occhiali protettivi stile lab/industria", s: {M:3} },
+      { t: "Dreadfalls colorati, cavi che escono dai capelli", s: {T:2,R:1} },
+      { t: "Niente sul volto, ma make-up grafico a circuiti", s: {M:2,R:1} },
+    ]
+  },
+  {
+    q: "Quale frase ti rappresenta di più, pensando alla tua identità?",
+    sub: "Sez.4 — Filosofia e identità",
+    options: [
+      { t: "Il corpo è una macchina che si può potenziare", s: {M:3} },
+      { t: "Sono libero di trasformarmi in qualcos'altro", s: {T:2,R:1} },
+      { t: "Preferisco restare anonimo, un numero tra tanti", s: {V:3} },
+      { t: "C'è qualcosa di quasi sacro nel reinventarsi", s: {R:3} },
+    ]
+  },
+  {
+    q: "Calzature: come vuoi muoverti nello spazio?",
+    sub: "Sez.5 — Evoluzione contemporanea e look",
+    options: [
+      { t: "Platform boots massicci, postura imponente", s: {M:2,T:1} },
+      { t: "Stivali militari, pronto a tutto", s: {M:3} },
+      { t: "Qualcosa di scivolato e fluido, quasi rituale", s: {R:2,V:1} },
+      { t: "Comodo e funzionale, mimetizzato nella folla", s: {V:2,M:1} },
+    ]
+  },
+  {
+    q: "Tra questi simboli, quale ti rappresenta di più in questo momento?",
+    sub: "Sez.9 — Simboli e significati",
+    options: [
+      { t: "Biohazard — contaminazione e trasformazione", s: {T:3} },
+      { t: "Circuiti elettronici — fusione uomo-macchina", s: {M:3} },
+      { t: "Pentacolo — mistero digitale e ritualità", s: {R:3} },
+      { t: "Codice a barre — identità dissolta nel sistema", s: {V:3} },
+    ]
+  },
+  {
+    q: "Ultima domanda: cosa ti spaventa (o affascina) di più di un futuro iper-tecnologico?",
+    sub: "Sez.4 — Filosofia e identità / immaginario cyberpunk",
+    options: [
+      { t: "Le megacorporazioni che controllano tutto", s: {V:2,M:1} },
+      { t: "La perdita del corpo biologico così com'è", s: {M:2,T:1} },
+      { t: "Un mondo tossico, sopravvissuto al collasso", s: {T:3} },
+      { t: "Che la tecnologia diventi una nuova forma di spiritualità", s: {R:3} },
+    ]
+  }
+];
+
+/* ---------------- ARCHETIPI ---------------- */
+const ARCHETYPES = {
+  M: {
+    name:"UNIT // MACHINE",
+    color:"var(--orange)",
+    hex:"#ff6a00",
+    headline:"Il tuo corpo è già un'interfaccia.",
+    body:`Il tuo profilo si avvicina all'anima più <strong>industriale e tecnica</strong> del cybergoth: quella che nasce dalla fusione tra estetica goth ed EBM, industrial ed estetica cyberpunk da opere come <em>Neuromancer</em> e <em>Blade Runner</em>. Non ti interessa il caos per il caos: cerchi una silhouette funzionale, quasi militare, dove cinghie, fibbie e harness non sono decorazione ma equipaggiamento. Il tuo riferimento simbolico naturale sono i <strong>circuiti elettronici</strong>: la tua identità non si nasconde dietro la tecnologia, la attraversa, diventando essa stessa un sistema vivente.`,
+    tags:["EBM / industrial dance","PVC e dettagli tecnici","postura militare","corpo come piattaforma"]
+  },
+  T: {
+    name:"UNIT // TOXIC BLOOM",
+    color:"var(--green)",
+    hex:"#39ff14",
+    headline:"Una contaminazione, non un errore.",
+    body:`Il tuo profilo incarna l'anima più <strong>post-apocalittica e fluo</strong> della sottocultura: quella legata al simbolo del biohazard e della radioattività, dove un segnale di pericolo biologico diventa emblema di trasformazione. Ami il contrasto netto tra il nero gotico e colori innaturali — verde acido, arancione, viola — perché per te l'identità si costruisce proprio nello strappo tra naturale e artificiale. Non temi il decadimento: lo trasformi in estetica, in energia, in un mondo "sopravvissuto al collasso" che però sa ancora brillare sotto le luci UV.`,
+    tags:["biohazard & radioattività","fluo su nero","dreadfalls neon","estetica post-apocalittica"]
+  },
+  R: {
+    name:"UNIT // DIGITAL RITUAL",
+    color:"var(--purple)",
+    hex:"#9b00ff",
+    headline:"Per te la tecnologia è un nuovo occultismo.",
+    body:`Il tuo profilo riflette l'anima più <strong>esoterica e spirituale</strong> del cybergoth, quella che eredita dal goth classico il pentacolo e lo trasforma in simbolo di una "spiritualità futuristica". Per te il movimento non è solo posa o superficie: è performance identitaria, costruzione del sé attraverso estetica, musica e presenza nei contesti sociali. Nel tuo immaginario la doppia elica del DNA e l'idea di transumanesimo non sono concetti freddi, ma quasi rituali — un modo di reinventare il corpo che ha più a che fare con il mistero che con la macchina.`,
+    tags:["pentacolo & DNA","goth classico + tech","identità performativa","mistero digitale"]
+  },
+  V: {
+    name:"UNIT // VOID SIGNAL",
+    color:"#b9b9bd",
+    hex:"#b9b9bd",
+    headline:"Anonimo per scelta, non per assenza.",
+    body:`Il tuo profilo è quello più affine al lato <strong>distopico e anonimo</strong> del cyberpunk dentro al cybergoth: il codice a barre che riduce l'identità a un dato, la maschera antigas che cancella il volto, il corpo trattato come prodotto in un sistema impersonale. Non cerchi di essere riconosciuto: cerchi di sparire dentro un'estetica più grande di te, dove il distacco emotivo diventa una forma di controllo sul mondo invece di una resa. La tua forza è la freddezza calcolata, non l'esibizione.`,
+    tags:["maschera antigas","codice a barre","anonimato","distacco emotivo"]
+  }
+};
+
+const SYMBOL_DETAIL = {
+  M:{
+    title:"CIRCUITI ELETTRONICI",
+    text:"I motivi a circuito richiamano la fusione tra uomo e macchina, rappresentando la digitalizzazione dell'identità e il superamento del corpo biologico attraverso la tecnologia."
+  },
+  T:{
+    title:"BIOHAZARD",
+    text:"Da semplice segnale di pericolo biologico, diventa nel cybergoth un emblema di trasformazione del corpo e dell'identità attraverso tecnologia e degrado urbano."
+  },
+  R:{
+    title:"PENTACOLO",
+    text:"Preso dall'estetica goth ed esoterica, viene trasformato in simbolo di spiritualità futuristica: unisce occultismo e tecnologia in un'immagine di mistero digitale."
+  },
+  V:{
+    title:"CODICE A BARRE",
+    text:"Rappresenta la perdita dell'identità individuale in una società dominata dal consumo e dal controllo digitale: esseri umani trattati come dati nei sistemi tecnologici."
+  }
+};
+
+/* ---------------- STATE ---------------- */
+let state = {
+  screen:'start', // start | quiz | scanning | result
+  qIndex:0,
+  scores:{M:0,T:0,R:0,V:0},
+  answers:[]
+};
+
+const app = document.getElementById('app');
+
+/* ---------------- ICONS (inline svg, stroke=currentColor) ---------------- */
+const ICONS = {
+  biohazard:`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><circle cx="32" cy="32" r="4"/><path d="M32 28 C 30 20, 24 16, 18 16 C 20 22, 24 26, 30 29" /><path d="M32 28 C 34 20, 40 16, 46 16 C 44 22, 40 26, 34 29" /><path d="M30 33 C 24 36, 16 36, 12 32 C 16 36, 18 42, 24 44" /><path d="M34 33 C 40 36, 48 36, 52 32 C 48 36, 46 42, 40 44" /><path d="M29 32 C 26 38, 26 46, 30 52 C 30 46, 32 40, 32 36" /><path d="M35 32 C 38 38, 38 46, 34 52 C 34 46, 32 40, 32 36" /></svg>`,
+  radioactive:`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><circle cx="32" cy="32" r="5"/><path d="M32 32 L32 14 A18 18 0 0 1 47.5 23 Z"/><path d="M32 32 L18.5 41 A18 18 0 0 1 18.5 23 Z"/><path d="M32 32 L47.5 41 A18 18 0 0 1 18.5 41 Z" opacity="0"/><circle cx="32" cy="32" r="18"/></svg>`,
+  circuit:`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><rect x="26" y="26" width="12" height="12" rx="1"/><path d="M32 26 V14 M32 38 V50 M26 32 H14 M38 32 H50"/><circle cx="32" cy="10" r="3"/><circle cx="32" cy="54" r="3"/><circle cx="10" cy="32" r="3"/><circle cx="54" cy="32" r="3"/></svg>`,
+  barcode:`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><line x1="14" y1="16" x2="14" y2="48"/><line x1="20" y1="16" x2="20" y2="48"/><line x1="24" y1="16" x2="24" y2="48" stroke-width="3"/><line x1="30" y1="16" x2="30" y2="48"/><line x1="36" y1="16" x2="36" y2="48" stroke-width="3"/><line x1="42" y1="16" x2="42" y2="48"/><line x1="48" y1="16" x2="48" y2="48" stroke-width="3"/></svg>`,
+  pentacle:`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="32" cy="32" r="26"/><path d="M32 8 L41 38 L16 19 L48 19 L23 38 Z"/></svg>`,
+  mask:`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="32" cy="34" rx="20" ry="16"/><circle cx="24" cy="30" r="6"/><circle cx="40" cy="30" r="6"/><path d="M28 44 Q32 48 36 44"/><path d="M12 34 H4 M52 34 H60"/></svg>`,
+};
+
+/* ============================================================
+   RENDER FUNCTIONS
+   ============================================================ */
+
+function render(){
+  if(state.screen==='start') return renderStart();
+  if(state.screen==='quiz') return renderQuiz();
+  if(state.screen==='scanning') return renderScanning();
+  if(state.screen==='result') return renderResult();
+}
+
+function frame(innerHTML, opts={}){
+  const progress = opts.progress!==undefined ? opts.progress : null;
+  return `
+  <div class="console fade-in">
+    <div class="corner tl">${cornerSvg()}</div>
+    <div class="corner tr">${cornerSvg()}</div>
+    <div class="corner bl">${cornerSvg()}</div>
+    <div class="corner br">${cornerSvg()}</div>
+    <div class="topbar">
+      <div class="tag"><span class="dot"></span> IDENTITY SCANNER — CYBERGOTH PROTOCOL</div>
+      <div class="statusid mono">${opts.statusid || 'SYS.READY'}</div>
+    </div>
+    <div class="hazard"></div>
+    <div class="screen">
+      ${innerHTML}
+    </div>
+  </div>`;
+}
+
+function cornerSvg(){
+  return `<svg viewBox="0 0 22 22"><path d="M1 1 H10 M1 1 V10" stroke="#9b00ff" stroke-width="2" fill="none"/></svg>`;
+}
+
+function renderStart(){
+  app.innerHTML = frame(`
+    <div class="kicker">Esame · Fenomenologia degli stili</div>
+    <h1 class="title">IDENTITY<br><span class="accent">SCANNER</span></h1>
+    <p class="lead">Quanto cybergoth sei davvero? Rispondi a 8 domande costruite sui contenuti reali della sottocultura — estetica, materiali, musica, filosofia e simboli — e lo scanner genererà il tuo profilo identitario completo di percentuale e avatar generativo.</p>
+    <div class="symbolrow">
+      <div class="sym" style="color:var(--green)">${ICONS.biohazard}</div>
+      <div class="sym" style="color:#e2c200">${ICONS.radioactive}</div>
+      <div class="sym" style="color:var(--orange)">${ICONS.circuit}</div>
+      <div class="sym" style="color:var(--metal)">${ICONS.barcode}</div>
+      <div class="sym" style="color:var(--purple)">${ICONS.pentacle}</div>
+      <div class="sym" style="color:var(--metal)">${ICONS.mask}</div>
+    </div>
+    <div class="btnrow">
+      <button class="btn" onclick="startQuiz()">Avvia scansione →</button>
+    </div>
+  `, {statusid:'AWAITING INPUT'});
+}
+
+function startQuiz(){
+  state.screen='quiz';
+  state.qIndex=0;
+  state.scores={M:0,T:0,R:0,V:0};
+  state.answers=[];
+  render();
+}
+
+function renderQuiz(){
+  const q = QUESTIONS[state.qIndex];
+  const pct = Math.round((state.qIndex/QUESTIONS.length)*100);
+  const optionsHTML = q.options.map((opt, i)=>`
+    <div class="option" onclick="selectOption(${i})">
+      <div class="letter">${String.fromCharCode(65+i)}</div>
+      <div class="otext">${opt.t}</div>
+    </div>
+  `).join('');
+
+  app.innerHTML = frame(`
+    <div class="qnum mono">${String(state.qIndex+1).padStart(2,'0')}</div>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="progress-label mono">${state.qIndex+1} / ${QUESTIONS.length}</div>
+    </div>
+    <div class="qsub mono">${q.sub}</div>
+    <div class="question">${q.q}</div>
+    <div class="options" style="margin-top:18px;">${optionsHTML}</div>
+  `, {statusid:`SCAN ${Math.round((state.qIndex/QUESTIONS.length)*100)}%`});
+}
+
+function selectOption(i){
+  const q = QUESTIONS[state.qIndex];
+  const opt = q.options[i];
+  state.answers.push(opt);
+  for(const k in opt.s){ state.scores[k]+=opt.s[k]; }
+
+  if(state.qIndex < QUESTIONS.length-1){
+    state.qIndex++;
+    render();
+  } else {
+    state.screen='scanning';
+    render();
+    runScanAnimation();
+  }
+}
+
+function renderScanning(){
+  app.innerHTML = frame(`
+    <div class="scanning-screen">
+      <div class="kicker" style="justify-content:center;">Elaborazione dati</div>
+      <div class="scan-ring">
+        <svg viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="2"/>
+          <circle id="scanCircle" cx="60" cy="60" r="52" fill="none" stroke="var(--green)" stroke-width="2"
+            stroke-dasharray="326" stroke-dashoffset="326" transform="rotate(-90 60 60)"
+            style="transition: stroke-dashoffset 1.8s linear;"/>
+        </svg>
+        <div class="scan-pct mono" id="scanPctLabel">0%</div>
+      </div>
+      <div class="scan-text mono" id="scanMsg">Analisi pattern estetico...</div>
+    </div>
+  `, {statusid:'PROCESSING'});
+}
+
+function runScanAnimation(){
+  const circle = document.getElementById('scanCircle');
+  const pctLabel = document.getElementById('scanPctLabel');
+  const msg = document.getElementById('scanMsg');
+  const messages = [
+    "Analisi pattern estetico...",
+    "Calcolo affinità simbolica...",
+    "Confronto con archetipi cybergoth...",
+    "Generazione avatar identitario...",
+    "Compilazione profilo finale..."
+  ];
+  requestAnimationFrame(()=>{ circle.style.strokeDashoffset = '0'; });
+
+  let step=0;
+  const total=1800;
+  const interval = setInterval(()=>{
+    step++;
+    const pct = Math.min(100, Math.round((step*100)/(total/90)));
+    pctLabel.textContent = pct+'%';
+    if(pct>=100){ clearInterval(interval); }
+  }, 90);
+
+  let mi=0;
+  const msgInterval = setInterval(()=>{
+    msg.textContent = messages[mi % messages.length];
+    mi++;
+  }, 380);
+
+  setTimeout(()=>{
+    clearInterval(msgInterval);
+    state.screen='result';
+    render();
+  }, 2000);
+}
+
+/* ---------------- RESULT LOGIC ---------------- */
+
+function computeResult(){
+  const scores = state.scores;
+  const total = scores.M+scores.T+scores.R+scores.V;
+  const maxPossible = QUESTIONS.length*3; // ogni domanda assegna max ~3 punti al dominante
+  // percentuale "cybergoth" complessiva: quanto le risposte si sono concentrate
+  // su archetipi forti vs disperse (usiamo intensità del dominante + presenza totale)
+  const sorted = Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  const dominant = sorted[0][0];
+  const dominantScore = sorted[0][1];
+
+  // percentuale cybergoth: combinazione tra quanto il punteggio totale è "carico"
+  // (poche risposte neutre) e quanto è polarizzato sul dominante
+  const intensity = Math.min(100, Math.round((total / maxPossible) * 100));
+  const polarization = Math.min(100, Math.round((dominantScore / (total||1)) * 100));
+  const finalPct = Math.round(intensity*0.55 + polarization*0.45);
+
+  const percentages = {};
+  for(const k of ['M','T','R','V']){
+    percentages[k] = total>0 ? Math.round((scores[k]/total)*100) : 25;
+  }
+
+  return { dominant, finalPct: Math.max(18, Math.min(99, finalPct)), percentages, scores };
+}
+
+function renderResult(){
+  const res = computeResult();
+  const arch = ARCHETYPES[res.dominant];
+  const sym = SYMBOL_DETAIL[res.dominant];
+
+  const barOrder = ['M','T','R','V'];
+  const barLabels = {M:'MACHINE',T:'TOXIC',R:'RITUAL',V:'VOID'};
+  const barColors = {M:'var(--orange)',T:'var(--green)',R:'var(--purple)',V:'var(--metal)'};
+
+  const barsHTML = barOrder.map(k=>`
+    <div class="barrow">
+      <div class="barlabel">${barLabels[k]}</div>
+      <div class="bartrack"><div class="barfill" style="width:0%; background:${barColors[k]};" data-target="${res.percentages[k]}"></div></div>
+      <div class="barval mono">${res.percentages[k]}%</div>
+    </div>
+  `).join('');
+
+  const tagsHTML = arch.tags.map(t=>`<div class="tagchip">// ${t}</div>`).join('');
+
+  app.innerHTML = frame(`
+    <div class="kicker">Scansione completata</div>
+    <div class="result-grid">
+      <div>
+        <div class="avatar-frame" id="avatarFrame">
+          <div class="corner tl">${cornerSvg()}</div>
+          <div class="corner br">${cornerSvg()}</div>
+          ${buildAvatarSVG(res)}
+          <div class="avatar-tag mono"><span>AVATAR</span><span>${res.finalPct}%</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="bigpct mono" style="color:${arch.color}">${res.finalPct}<span class="pctsign">%</span></div>
+        <div class="archetype-name mono" style="color:${arch.color}">${arch.name}</div>
+        <div class="barset">${barsHTML}</div>
+      </div>
+    </div>
+
+    <div class="result-text-block">
+      <div class="result-headline">${arch.headline}</div>
+      <div class="result-body">${arch.body}</div>
+    </div>
+
+    <div class="symbol-result">
+      <div style="color:${arch.color}">${ICONS[symKeyFor(res.dominant)]}</div>
+      <div class="stext"><strong>SIMBOLO ASSOCIATO — ${sym.title}</strong>${sym.text}</div>
+    </div>
+
+    <div class="tagcloud">${tagsHTML}</div>
+
+    <div class="btnrow">
+      <button class="btn secondary" onclick="restartQuiz()">↺ Ripeti la scansione</button>
+    </div>
+
+    <div class="qr-block">
+      <div id="qrSlot"></div>
+      <div class="qrnote">SCANSIONA PER ACCEDERE AL PROTOCOLLO<br>// identity-scanner.cybergoth.protocol</div>
+    </div>
+
+    <footer class="signature mono">PROGETTO · FENOMENOLOGIA DEGLI STILI · CYBERGOTH IDENTITY PROTOCOL</footer>
+  `, {statusid:'SCAN COMPLETE'});
+
+  renderQR();
+
+  // animate bars
+  requestAnimationFrame(()=>{
+    document.querySelectorAll('.barfill').forEach(el=>{
+      const target = el.getAttribute('data-target');
+      setTimeout(()=>{ el.style.width = target+'%'; }, 80);
+    });
+  });
+}
+
+function symKeyFor(dom){
+  return {M:'circuit',T:'biohazard',R:'pentacle',V:'barcode'}[dom];
+}
+
+function renderQR(){
+  const slot = document.getElementById('qrSlot');
+  if(!slot) return;
+  // QR decorativo stile "scanner HUD": pattern pseudo-casuale ma deterministico,
+  // pensato come placeholder visivo. Per il QR funzionante reale, vedi nota in chat:
+  // va generato con il link definitivo dell'artifact/pagina pubblicata.
+  const size = 9;
+  let cells = '';
+  let seed = 42;
+  function rnd(){ seed = (seed*1103515245+12345) % 2147483648; return (seed/2147483648); }
+  for(let y=0;y<size;y++){
+    for(let x=0;x<size;x++){
+      const isCorner = (x<3&&y<3)||(x>size-4&&y<3)||(x<3&&y>size-4);
+      const on = isCorner ? (x%2===0||y%2===0) : rnd()>0.52;
+      if(on){
+        cells += `<rect x="${x*10}" y="${y*10}" width="9" height="9" fill="var(--green)"/>`;
+      }
+    }
+  }
+  slot.innerHTML = `
+    <div style="width:92px;height:92px;background:#0c0c0e;border:1px solid var(--line); padding:6px; flex-shrink:0;">
+      <svg viewBox="0 0 ${size*10} ${size*10}" width="100%" height="100%">${cells}</svg>
+    </div>`;
+}
+
+
+function restartQuiz(){
+  state = { screen:'start', qIndex:0, scores:{M:0,T:0,R:0,V:0}, answers:[] };
+  render();
+}
+
+/* ============================================================
+   AVATAR GENERATOR — illustrazione fashion/character completa
+   Sistema di coordinate verticale coerente, centrato su cx=110:
+   testa 38-102 / collo 102-114 / busto 114-196 / fianchi 196-226
+   gambe 226-300 / stivali 300-345
+   ============================================================ */
+
+function buildAvatarSVG(res){
+  const dom = res.dominant;
+  const pct = res.percentages;
+  const arch = ARCHETYPES[dom];
+  const baseColor = arch.hex;
+
+  const sorted = Object.entries(pct).sort((a,b)=>b[1]-a[1]);
+  const secondaryKey = sorted[1] ? sorted[1][0] : dom;
+  const secondaryColor = ARCHETYPES[secondaryKey].hex;
+
+  const showMask      = dom==='V' || pct.V>=25;
+  const showDreads     = dom==='T' || dom==='R' || pct.T>=25;
+  const showCircuits   = dom==='M' || pct.M>=25;
+  const showPentacle   = dom==='R' || pct.R>=25;
+  const showFluffy     = dom==='T' || dom==='R' || (pct.T+pct.R)>=45;
+  const showHarness    = dom==='M' || dom==='V' || (pct.M+pct.V)>=45;
+
+  const CX = 110; // centro orizzontale figura
+
+  /* ---------- DREADFALLS: ciocche lunghe dietro la testa ---------- */
+  let dreads = '';
+  if(showDreads){
+    const cols = [secondaryColor, baseColor, secondaryColor, baseColor];
+    const starts = [-30,-19,19,30];
+    starts.forEach((sx,i)=>{
+      const sway = (sx<0? -1:1) * (8+Math.abs(sx)*0.3);
+      const len = 145 + (i%2)*22;
+      const x0 = CX+sx*0.7;
+      dreads += `<path d="M${x0} 80 C ${x0+sway} ${80+len*0.35}, ${x0-sway*0.4} ${80+len*0.7}, ${x0+sway*0.5} ${80+len}"
+        stroke="${cols[i]}" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.9"/>`;
+    });
+  }
+
+  /* ---------- CAPELLI base ---------- */
+  const hair = `
+    <path d="M${CX-34} 58
+      C ${CX-40} 38, ${CX-18} 26, ${CX} 26
+      C ${CX+18} 26, ${CX+40} 38, ${CX+34} 58
+      C ${CX+36} 76, ${CX+30} 92, ${CX+24} 98
+      L ${CX-24} 98
+      C ${CX-30} 92, ${CX-36} 76, ${CX-34} 58 Z"
+      fill="#0d0d10" stroke="${baseColor}" stroke-width="1.3"/>
+    <path d="M${CX+30} 50 C ${CX+50} 60, ${CX+54} 90, ${CX+44} 116" stroke="${secondaryColor}" stroke-width="2.2" fill="none" opacity="0.75"/>
+    <path d="M${CX-30} 50 C ${CX-50} 60, ${CX-54} 90, ${CX-44} 116" stroke="${secondaryColor}" stroke-width="2.2" fill="none" opacity="0.55"/>
+  `;
+
+  /* ---------- VOLTO (ellisse 38-102, centrata 70) ---------- */
+  const face = `
+    <ellipse cx="${CX}" cy="70" rx="23" ry="27" fill="#e9d8d3"/>
+    <path d="M${CX-16} 64 Q${CX-10} 59 ${CX-3} 61" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+    <path d="M${CX+3} 61 Q${CX+10} 59 ${CX+16} 64" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+    <ellipse cx="${CX-9}" cy="70" rx="2.8" ry="3.6" fill="#1a1a1a"/>
+    <ellipse cx="${CX+9}" cy="70" rx="2.8" ry="3.6" fill="#1a1a1a"/>
+    <path d="M${CX-5} 85 Q${CX} 88 ${CX+5} 85" stroke="#5b1e22" stroke-width="2" fill="none"/>
+  `;
+
+  /* ---------- COPRICAPO / FACE COVER ---------- */
+  let faceCover = '';
+  if(showMask){
+    faceCover = `
+      <g>
+        <path d="M${CX-26} 60 C ${CX-26} 48, ${CX+26} 48, ${CX+26} 60
+          L ${CX+24} 82 C ${CX+24} 90, ${CX-24} 90, ${CX-24} 82 Z"
+          fill="#101012" stroke="${baseColor}" stroke-width="2"/>
+        <circle cx="${CX-10}" cy="68" r="8" fill="#070708" stroke="${secondaryColor}" stroke-width="2"/>
+        <circle cx="${CX+10}" cy="68" r="8" fill="#070708" stroke="${secondaryColor}" stroke-width="2"/>
+        <circle cx="${CX-10}" cy="68" r="2.6" fill="${baseColor}" opacity="0.85"/>
+        <circle cx="${CX+10}" cy="68" r="2.6" fill="${baseColor}" opacity="0.85"/>
+        <rect x="${CX-5}" y="78" width="10" height="7" rx="2" fill="#0a0a0a" stroke="${baseColor}" stroke-width="1.2"/>
+        <path d="M${CX-26} 64 H${CX-38} M${CX+26} 64 H${CX+38}" stroke="${baseColor}" stroke-width="2"/>
+      </g>`;
+  } else if(showPentacle){
+    faceCover = `
+      <g>
+        <path d="M${CX-22} 46 Q${CX} 36 ${CX+22} 46 L${CX+22} 54 Q${CX} 46 ${CX-22} 54 Z"
+          fill="#0c0c0e" stroke="${secondaryColor}" stroke-width="1.3" opacity="0.92"/>
+        <g transform="translate(${CX},44) scale(0.5)" stroke="${secondaryColor}" fill="none" stroke-width="1.8">
+          <circle cx="0" cy="0" r="13"/>
+          <path d="M0 -13 L4.6 4 L-12.4 -5 L12.4 -5 L-4.6 4 Z"/>
+        </g>
+      </g>`;
+  } else {
+    faceCover = `
+      <g>
+        <rect x="${CX-20}" y="62" width="40" height="12" rx="6" fill="#0c0c0e" stroke="${baseColor}" stroke-width="2"/>
+        <line x1="${CX}" y1="62" x2="${CX}" y2="74" stroke="${baseColor}" stroke-width="1.2"/>
+        <circle cx="${CX-9}" cy="68" r="2" fill="${secondaryColor}"/>
+        <circle cx="${CX+9}" cy="68" r="2" fill="${secondaryColor}"/>
+      </g>`;
+  }
+
+  /* ---------- COLLO (102-114) ---------- */
+  const neck = `<rect x="${CX-9}" y="100" width="18" height="16" fill="#e9d8d3"/>`;
+
+  /* ---------- CIRCUITI sul collo/decoltè ---------- */
+  let circuits = '';
+  if(showCircuits){
+    circuits = `
+      <g stroke="${baseColor}" stroke-width="1.2" fill="none" opacity="0.85">
+        <path d="M${CX-8} 118 H${CX-2} V128 H${CX+8}"/>
+        <path d="M${CX+8} 118 H${CX+2} V130 H${CX-6}"/>
+        <circle cx="${CX-2}" cy="118" r="1.6" fill="${baseColor}"/>
+        <circle cx="${CX+8}" cy="128" r="1.6" fill="${baseColor}"/>
+        <circle cx="${CX+2}" cy="118" r="1.6" fill="${baseColor}"/>
+      </g>`;
+  }
+
+  /* ---------- BUSTO/CORSETTO (114-196), spalle larghe 50, vita 34 ---------- */
+  const corsetSheen = `
+    <linearGradient id="corsetGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.85"/>
+      <stop offset="32%" stop-color="${baseColor}" stop-opacity="0.5"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.3"/>
+      <stop offset="68%" stop-color="${baseColor}" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.85"/>
+    </linearGradient>`;
+
+  // silhouette busto: spalle a 116, vita strizzata a 168, fianchi a 196
+  const torsoPath = `M${CX-25} 116
+    C ${CX-30} 130, ${CX-22} 150, ${CX-17} 168
+    C ${CX-20} 180, ${CX-20} 190, ${CX-18} 196
+    L ${CX+18} 196
+    C ${CX+20} 190, ${CX+20} 180, ${CX+17} 168
+    C ${CX+22} 150, ${CX+30} 130, ${CX+25} 116
+    C ${CX+14} 122, ${CX-14} 122, ${CX-25} 116 Z`;
+
+  const corset = `
+    <path d="${torsoPath}" fill="#0c0c0e" stroke="${baseColor}" stroke-width="1.6"/>
+    <path d="${torsoPath}" fill="url(#corsetGrad)" opacity="0.92"/>
+    <g stroke="${secondaryColor}" stroke-width="0.9" opacity="0.85">
+      ${Array.from({length:7}).map((_,i)=>{
+        const y = 124+i*9;
+        return `<line x1="${CX-3}" y1="${y}" x2="${CX+9}" y2="${y+5}"/><line x1="${CX+9}" y1="${y}" x2="${CX-3}" y2="${y+5}"/>`;
+      }).join('')}
+    </g>
+    <line x1="${CX+3}" y1="120" x2="${CX+3}" y2="194" stroke="#000" stroke-width="1" opacity="0.55"/>
+  `;
+
+  /* ---------- BRACCIA: dalle spalle (116) fino a circa 222, guanti lunghi ---------- */
+  const arms = `
+    <path d="M${CX-24} 120 C ${CX-42} 132, ${CX-50} 152, ${CX-46} 172" stroke="#e9d8d3" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M${CX+24} 120 C ${CX+42} 132, ${CX+50} 152, ${CX+46} 172" stroke="#e9d8d3" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M${CX-46} 168 C ${CX-48} 182, ${CX-46} 196, ${CX-40} 206" stroke="#101012" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <path d="M${CX+46} 168 C ${CX+48} 182, ${CX+46} 196, ${CX+40} 206" stroke="#101012" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <circle cx="${CX-40}" cy="207" r="7" fill="${secondaryColor}" opacity="0.92"/>
+    <circle cx="${CX+40}" cy="207" r="7" fill="${secondaryColor}" opacity="0.92"/>
+  `;
+
+  /* ---------- HARNESS sopra il corsetto ---------- */
+  const harness = showHarness ? `
+    <g stroke="${secondaryColor}" stroke-width="2" fill="none" opacity="0.9">
+      <path d="M${CX-18} 118 L${CX+15} 192 M${CX+18} 118 L${CX-15} 192"/>
+      <circle cx="${CX}" cy="155" r="3" fill="${secondaryColor}"/>
+      <rect x="${CX-22}" y="114" width="44" height="6" rx="2" fill="#0a0a0a" stroke="${secondaryColor}" stroke-width="1.2"/>
+    </g>` : '';
+
+  /* ---------- FIANCHI/GONNA (196-226) ---------- */
+  const skirt = `
+    <path d="M${CX-19} 196 L${CX-26} 226 L${CX+26} 226 L${CX+19} 196 Z" fill="#0a0a0c" stroke="${baseColor}" stroke-width="1.4"/>
+    <g stroke="${secondaryColor}" stroke-width="0.6" opacity="0.55">
+      ${Array.from({length:6}).map((_,i)=>{
+        const x1 = CX-19+i*6.5; const x2 = CX-26+i*8.5;
+        return `<line x1="${x1}" y1="198" x2="${x2}" y2="225"/>`;
+      }).join('')}
+      ${Array.from({length:4}).map((_,i)=>`<line x1="${CX-23}" y1="${202+i*6}" x2="${CX+23}" y2="${202+i*6}"/>`).join('')}
+    </g>
+  `;
+
+  /* ---------- GAMBE: calza a rete (226-300) ---------- */
+  const fishnetLegs = `
+    <path d="M${CX-18} 226 L${CX-14} 300 L${CX-2} 300 L${CX-4} 226 Z" fill="#15151a" stroke="${baseColor}" stroke-width="1.1"/>
+    <path d="M${CX+18} 226 L${CX+14} 300 L${CX+2} 300 L${CX+4} 226 Z" fill="#15151a" stroke="${baseColor}" stroke-width="1.1"/>
+    <g stroke="${secondaryColor}" stroke-width="0.55" opacity="0.6">
+      ${Array.from({length:5}).map((_,i)=>`
+        <line x1="${CX-16+i*3.5}" y1="228" x2="${CX-13+i*3}" y2="298"/>
+        <line x1="${CX+4+i*3.5}" y1="228" x2="${CX+7+i*3}" y2="298"/>
+      `).join('')}
+      ${Array.from({length:8}).map((_,i)=>`
+        <line x1="${CX-18}" y1="${230+i*9}" x2="${CX-2}" y2="${230+i*9}"/>
+        <line x1="${CX+2}" y1="${230+i*9}" x2="${CX+18}" y2="${230+i*9}"/>
+      `).join('')}
+    </g>
+    <path d="M${CX-10} 256 L${CX-6} 264 L${CX-12} 266 Z" fill="#08080a"/>
+    <path d="M${CX+9} 278 L${CX+14} 284 L${CX+7} 286 Z" fill="#08080a"/>
+  `;
+
+  /* ---------- STIVALI (300-345) ---------- */
+  let boots = '';
+  if(showFluffy){
+    const bootRow = (cx, top) => {
+      let tufts='';
+      for(let i=0;i<6;i++){
+        const x = cx + (i-2.5)*4.6;
+        const drift = (i-2.5)*3.4;
+        tufts += `<path d="M${x} ${top} Q${x+drift*0.4} ${top+18} ${x+drift*0.7} ${top+34}"
+          stroke="${baseColor}" stroke-width="3.4" fill="none" stroke-linecap="round" opacity="${0.65+(i%3)*0.12}"/>`;
+      }
+      return tufts;
+    };
+    boots = `
+      <rect x="${CX-17}" y="300" width="14" height="7" fill="${secondaryColor}"/>
+      <rect x="${CX+3}" y="300" width="14" height="7" fill="${secondaryColor}"/>
+      <g>${bootRow(CX-10,306)}</g>
+      <g>${bootRow(CX+10,306)}</g>
+      <rect x="${CX-16}" y="338" width="13" height="8" fill="#0a0a0a"/>
+      <rect x="${CX+3}" y="338" width="13" height="8" fill="#0a0a0a"/>
+    `;
+  } else {
+    boots = `
+      <path d="M${CX-16} 300 L${CX-15} 334 L${CX-1} 334 L${CX-3} 300 Z" fill="#0c0c0e" stroke="${baseColor}" stroke-width="1.4"/>
+      <path d="M${CX+16} 300 L${CX+15} 334 L${CX+1} 334 L${CX+3} 300 Z" fill="#0c0c0e" stroke="${baseColor}" stroke-width="1.4"/>
+      <g stroke="${secondaryColor}" stroke-width="0.9" opacity="0.7">
+        <line x1="${CX-14}" y1="308" x2="${CX-3}" y2="308"/><line x1="${CX-14}" y1="318" x2="${CX-3}" y2="318"/>
+        <line x1="${CX+14}" y1="308" x2="${CX+3}" y2="308"/><line x1="${CX+14}" y1="318" x2="${CX+3}" y2="318"/>
+      </g>
+      <rect x="${CX-17}" y="334" width="16" height="8" fill="#080808"/>
+      <rect x="${CX+1}" y="334" width="16" height="8" fill="#080808"/>
+    `;
+  }
+
+  return `
+  <svg class="avatar-svg" viewBox="0 0 220 360" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      ${corsetSheen}
+      <radialGradient id="bgGlow" cx="55%" cy="18%" r="60%">
+        <stop offset="0%" stop-color="${baseColor}" stop-opacity="0.18"/>
+        <stop offset="100%" stop-color="#0a0a0c" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect x="0" y="0" width="220" height="360" fill="#08080a"/>
+    <rect x="0" y="0" width="220" height="360" fill="url(#bgGlow)"/>
+
+    <g opacity="0.045" stroke="${baseColor}">
+      ${Array.from({length:18}).map((_,i)=>`<line x1="0" y1="${i*20}" x2="220" y2="${i*20}" stroke-width="1"/>`).join('')}
+    </g>
+
+    ${dreads}
+    ${hair}
+    ${face}
+    ${faceCover}
+    ${neck}
+    ${circuits}
+    ${arms}
+    ${corset}
+    ${harness}
+    ${skirt}
+    ${fishnetLegs}
+    ${boots}
+
+    <g stroke="${baseColor}" stroke-width="1.2" fill="none" opacity="0.75">
+      <path d="M12 26 V14 H26"/>
+      <path d="M208 26 V14 H194"/>
+      <path d="M12 334 V346 H26"/>
+      <path d="M208 334 V346 H194"/>
+    </g>
+  </svg>`;
+}
+
+/* ---------------- INIT ---------------- */
+render();
+</script>
+</body>
+</html>
